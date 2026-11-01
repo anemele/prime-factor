@@ -53,14 +53,15 @@ fn get_spf_file(re_generate: bool) -> io::Result<(fs::File, Mmap)> {
     Ok((file, mmap))
 }
 
-fn factor(view: &[u32], mut n: u32) -> Option<String> {
+/// caller guarantee: n < view.len()
+fn factor(view: &[u32], mut n: u32) -> String {
     if n <= 1 {
-        return Some(n.to_string());
+        return n.to_string();
     }
 
     let mut sv = vec![];
     while n > 1 {
-        let spf = *view.get(n as usize)?;
+        let spf = view[n as usize];
         let mut c = 1;
         n /= spf;
         while n.is_multiple_of(spf) {
@@ -73,7 +74,7 @@ fn factor(view: &[u32], mut n: u32) -> Option<String> {
             format!("{spf}^{c}")
         });
     }
-    Some(sv.join("*"))
+    sv.join("*")
 }
 
 #[derive(Debug, FromArgValue)]
@@ -139,13 +140,7 @@ fn main() {
                 eprintln!("over max: {}>={}", n, N);
                 println!();
             } else {
-                match factor(view, n) {
-                    Some(s) => println!("{}", s),
-                    None => {
-                        eprintln!("unknown error, shouldn't happend.");
-                        println!();
-                    }
-                }
+                println!("{}", factor(view, n));
             }
         }),
         Output::Filter => nums.for_each(|n| {
