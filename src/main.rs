@@ -1,4 +1,4 @@
-use argh::{FromArgValue, FromArgs};
+use argh::FromArgs;
 use bytemuck::cast_slice;
 use memmap2::Mmap;
 use std::{
@@ -77,23 +77,18 @@ fn factor(view: &[u32], mut n: u32) -> String {
     sv.join("*")
 }
 
-#[derive(Debug, FromArgValue)]
-enum Output {
-    Factor,
-    Filter,
-    Bool,
-}
-
 #[derive(Debug, FromArgs)]
 /// prime factor/filter
+/// e.g.
+/// 360=2^3*3^2*5
 struct Args {
     #[argh(switch, short = 'g')]
     /// re-generate spf file
     re_generate: bool,
 
-    #[argh(option, short = 'o', default = "Output::Factor")]
-    /// output format
-    output: Output,
+    #[argh(switch)]
+    /// filter non-prime number
+    filter: bool,
 
     #[argh(positional)]
     /// read file or stdin
@@ -128,36 +123,28 @@ fn main() {
         .filter_map(|line| match line.trim().parse::<u32>() {
             Ok(n) => Some(n),
             Err(e) => {
-                eprintln!("{}", e);
+                eprintln!("error: {}", e);
                 println!();
                 None
             }
         });
 
-    match args.output {
-        Output::Factor => nums.for_each(|n| {
+    if args.filter {
+        nums.for_each(|n| {
             if n >= N as u32 {
-                eprintln!("over max: {}>={}", n, N);
+                eprintln!("error: over max: {}>={}", n, N);
+            } else if n > 1 && view.get(n as usize).is_some_and(|nn| *nn == n) {
+                println!("{}", n);
+            }
+        })
+    } else {
+        nums.for_each(|n| {
+            if n >= N as u32 {
+                eprintln!("error: over max: {}>={}", n, N);
                 println!();
             } else {
                 println!("{}", factor(view, n));
             }
-        }),
-        Output::Filter => nums.for_each(|n| {
-            if n >= N as u32 {
-                eprintln!("over max: {}>={}", n, N);
-            } else if n > 1 && view.get(n as usize).is_some_and(|nn| *nn == n) {
-                println!("{}", n);
-            }
-        }),
-        Output::Bool => nums.for_each(|n| {
-            if n >= N as u32 {
-                eprintln!("over max: {}>={}", n, N);
-                println!("error");
-            } else {
-                let res = n > 1 && view.get(n as usize).is_some_and(|nn| *nn == n);
-                println!("{}", res);
-            }
-        }),
+        })
     }
 }
