@@ -9,12 +9,13 @@ high bound is `100_000_000` and cost 400 MB disk space.
 Usage
 
 ```bash
-# factorize
+# factor
 seq 10 | pf
 
-# filter prime
-seq 10 | pf -o filter
+# filter
+seq 10 | pf --filter
 
 # read from file
+seq 10 > my_int_file
 pf my_int_file
 ```

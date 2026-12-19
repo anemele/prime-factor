@@ -87,7 +87,7 @@ struct Args {
     re_generate: bool,
 
     #[argh(switch)]
-    /// filter non-prime number
+    /// filter prime number
     filter: bool,
 
     #[argh(positional)]
