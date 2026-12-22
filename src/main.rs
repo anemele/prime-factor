@@ -11,6 +11,31 @@ const N: usize = 100_000_000;
 const CACHE_PATH: &str = ".cache/prime-factor";
 const SPF_FILE: &str = "spf.bin";
 
+fn gen_spf_vec() -> Vec<u32> {
+    let mut spf = vec![0u32; N];
+    let mut prime = vec![0u32; 0];
+
+    for i in 2..N {
+        if spf[i] == 0 {
+            spf[i] = i as u32;
+            prime.push(i as u32);
+        }
+        for p in &prime {
+            let p = *p;
+            let ip = p as usize * i;
+            if ip >= N {
+                break;
+            }
+            spf[ip] = p;
+            if p == spf[i] {
+                break;
+            }
+        }
+    }
+
+    spf
+}
+
 fn get_spf_file(re_generate: bool) -> io::Result<(fs::File, Mmap)> {
     let cache_path = std::env::home_dir().unwrap_or_default().join(CACHE_PATH);
     if !fs::exists(&cache_path)? {
@@ -20,27 +45,7 @@ fn get_spf_file(re_generate: bool) -> io::Result<(fs::File, Mmap)> {
     let spf_file = cache_path.join(SPF_FILE);
     if re_generate || !fs::exists(&spf_file)? {
         eprintln!("generating spf file...");
-        let mut spf = vec![0u32; N];
-        let mut prime = vec![0u32; 0];
-
-        for i in 2..N {
-            if spf[i] == 0 {
-                spf[i] = i as u32;
-                prime.push(i as u32);
-            }
-            for p in &prime {
-                let p = *p;
-                let ip = p as usize * i;
-                if ip >= N {
-                    break;
-                }
-                spf[ip] = p;
-                if p == spf[i] {
-                    break;
-                }
-            }
-        }
-
+        let spf = gen_spf_vec();
         let mut file = fs::File::create(&spf_file)?;
         let bytes = cast_slice(&spf);
         file.write_all(bytes)?;
